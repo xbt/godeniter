@@ -214,3 +214,8 @@ func TestPreprocessHTMLTemplate(t *testing.T) {
 	}
 }
 
+func TestPrintBanner(t *testing.T) {
+	// 验证 PrintBanner 正常运行且不 panic
+	PrintBanner(":8080")
+	PrintBanner("127.0.0.1:9000")
+}
