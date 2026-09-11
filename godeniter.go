@@ -377,7 +377,7 @@ func (engine *Engine) Run(addr ...string) error {
 	}
 }
 
-// PrintBanner 打印服务启动横幅与本地/局域网访问地址。
+// PrintBanner 打印炫酷彩色的服务启动横幅与本地/局域网访问地址。
 func PrintBanner(addr string) {
 	port := addr
 	if strings.HasPrefix(addr, ":") {
@@ -386,39 +386,54 @@ func PrintBanner(addr string) {
 		port = parts[1]
 	}
 
-	banner := `
+	banner := "\033[1;36m" + `
    ______          __            _ __            
   / ____/___  ____/ /__  ____   (_) /____  _____ 
  / / __/ __ \/ __  / _ \/ __ \ / / __/ _ \/ ___/ 
 / /_/ / /_/ / /_/ /  __/ / / // / /_/  __/ /     
 \____/\____/\__,_/\___/_/ /_//_/\__/\___/_/      
-`
+` + "\033[0m"
 	fmt.Print(banner)
 	fmt.Println("==========================================================")
-	fmt.Printf(" >> Godeniter 2.0 Web Server Started successfully!\n")
-	fmt.Printf(" >> Local URL:    http://127.0.0.1:%s\n", port)
-	fmt.Printf(" >> Local URL:    http://localhost:%s\n", port)
+	fmt.Printf(" >> \033[1;32mGodeniter 2.0 Web Server Started successfully!\033[0m\n")
+	fmt.Printf(" >> Local URL:    \033[1;34mhttp://127.0.0.1:%s\033[0m\n", port)
+	fmt.Printf(" >> Local URL:    \033[1;34mhttp://localhost:%s\033[0m\n", port)
 
-	// 获取本机局域网 IP
-	if ip := getLocalIP(); ip != "" {
-		fmt.Printf(" >> Network URL:  http://%s:%s\n", ip, port)
+	// 获取本机所有局域网 IPv4 地址
+	ips := getLocalIPs()
+	for _, ip := range ips {
+		fmt.Printf(" >> Network URL:  \033[1;34mhttp://%s:%s\033[0m\n", ip, port)
 	}
 	fmt.Println("==========================================================")
-	fmt.Println(" >> Press Ctrl+C to stop the server.")
+	fmt.Println(" >> 提示: 随时按 Ctrl+C 安全退出服务")
+	fmt.Println()
 }
 
-// getLocalIP 获取本机局域网 IPv4 地址。
+// getLocalIP 获取本机首个有效局域网 IPv4 地址。
 func getLocalIP() string {
+	ips := getLocalIPs()
+	if len(ips) > 0 {
+		return ips[0]
+	}
+	return ""
+}
+
+// getLocalIPs 获取本机所有有效的局域网 IPv4 地址。
+func getLocalIPs() []string {
+	var ips []string
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
-		return ""
+		return ips
 	}
 	for _, address := range addrs {
 		if ipnet, ok := address.(*net.IPNet); ok && !ipnet.IP.IsLoopback() {
-			if ipnet.IP.To4() != nil {
-				return ipnet.IP.String()
+			if ip4 := ipnet.IP.To4(); ip4 != nil {
+				ipStr := ip4.String()
+				if !strings.HasPrefix(ipStr, "169.254.") {
+					ips = append(ips, ipStr)
+				}
 			}
 		}
 	}
-	return ""
+	return ips
 }

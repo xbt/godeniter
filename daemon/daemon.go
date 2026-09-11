@@ -369,9 +369,9 @@ func getLocalIP() string {
 // printServerURLs 打印本地与局域网访问地址
 func printServerURLs(addr string) {
 	port := parsePort(addr)
-	fmt.Printf(" >> 本地访问:    http://127.0.0.1:%s (或 http://localhost:%s)\n", port, port)
+	fmt.Printf(" >> 本地访问:    \033[1;34mhttp://127.0.0.1:%s\033[0m (或 \033[1;34mhttp://localhost:%s\033[0m)\n", port, port)
 	if ip := getLocalIP(); ip != "" && ip != "127.0.0.1" {
-		fmt.Printf(" >> 局域网访问:  http://%s:%s\n", ip, port)
+		fmt.Printf(" >> 局域网访问:  \033[1;34mhttp://%s:%s\033[0m\n", ip, port)
 	}
 }
 
