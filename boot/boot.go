@@ -35,19 +35,20 @@ const (
 
 // Options 统一引导器配置项。
 type Options struct {
-	Addr            string                        // 监听地址，如 ":8080" 或 "8080"（默认 ":8080"）
-	Title           string                        // 应用名称 / 托盘标题（默认 "Godeniter"）
-	Tooltip         string                        // 托盘悬停提示（默认 "<Title> (<Addr>)"）
-	Version         string                        // 应用版本号（默认 "v1.0.0"）
-	IconBytes       []byte                        // 应用图标二进制字节（.ico / .png）
-	IconPath        string                        // 应用图标文件路径（可选）
-	AppDir          string                        // 应用工作目录（默认可执行文件目录）
-	Menus           []tray.MenuItem               // 自定义扩展托盘菜单（可选）
-	HideConsole     *bool                         // Windows 托盘模式下是否隐藏控制台黑框（默认 true）
-	Daemon          daemon.Config                 // 守护进程配置（Daemon、PIDFile、LogFile）
+	Addr            string                          // 监听地址，如 ":8080" 或 "8080"（默认 ":8080"）
+	Title           string                          // 应用名称 / 托盘标题（默认 "Godeniter"）
+	Tooltip         string                          // 托盘悬停提示（默认 "<Title> (<Addr>)"）
+	Version         string                          // 应用版本号（默认 "v1.0.0"）
+	IconBytes       []byte                          // 应用图标二进制字节（.ico / .png）
+	IconPath        string                          // 应用图标文件路径（可选）
+	AppDir          string                          // 应用工作目录（默认可执行文件目录）
+	Menus           []tray.MenuItem                 // 自定义扩展托盘菜单（可选）
+	HideConsole     *bool                           // Windows 托盘模式下是否隐藏控制台黑框（默认 true）
+	AutoOpenBrowser bool                            // 启动成功后是否自动打开系统默认浏览器
+	Daemon          daemon.Config                   // 守护进程配置（Daemon、PIDFile、LogFile）
 	BannerFunc      func(port string, ips []string) // 自定义启动横幅回调（为空时使用 godeniter.PrintBanner）
-	OnShutdown      func(ctx context.Context)     // 优雅停机扩展钩子（如关闭数据库连接）
-	ShutdownTimeout time.Duration                 // 停机超时时间（默认 3 秒）
+	OnShutdown      func(ctx context.Context)       // 优雅停机扩展钩子（如关闭数据库连接）
+	ShutdownTimeout time.Duration                   // 停机超时时间（默认 3 秒）
 }
 
 // Prepare 在 main() 最开始调用：锁定主操作系统线程（满足 macOS Cocoa GUI 要求）、
@@ -174,6 +175,13 @@ func Run(app *godeniter.Engine, opts Options) error {
 		opts.Daemon.LogFile = "./app.log"
 	}
 
+	// 将自定义 BannerFunc 同步到 Engine，保证 console/daemon 模式下也能输出一致的横幅
+	if opts.BannerFunc != nil {
+		app.BannerFunc = func(listenAddr string) {
+			opts.BannerFunc(ExtractPort(listenAddr), LocalIPv4s())
+		}
+	}
+
 	hideConsole := true
 	if opts.HideConsole != nil {
 		hideConsole = *opts.HideConsole
@@ -181,6 +189,14 @@ func Run(app *godeniter.Engine, opts Options) error {
 
 	if ResolveMode(os.Args, runtime.GOOS) == ModeTray {
 		return runTrayMode(app, addr, portNum, hideConsole, opts)
+	}
+
+	if opts.AutoOpenBrowser {
+		webURL := "http://127.0.0.1:" + portNum
+		go func() {
+			time.Sleep(400 * time.Millisecond)
+			_ = tray.OpenURL(webURL)
+		}()
 	}
 
 	err := daemon.Run(app, addr, opts.Daemon)
@@ -227,6 +243,12 @@ func runTrayMode(app *godeniter.Engine, addr, portNum string, hideConsole bool, 
 	}()
 
 	webURL := "http://127.0.0.1:" + portNum
+	if opts.AutoOpenBrowser {
+		go func() {
+			time.Sleep(350 * time.Millisecond)
+			_ = tray.OpenURL(webURL)
+		}()
+	}
 
 	// 6. 主线程运行跨平台系统托盘事件循环
 	return tray.Run(tray.Options{

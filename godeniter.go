@@ -39,6 +39,7 @@ type Engine struct {
 	funcMap       template.FuncMap   // 模板渲染函数映射表
 	NotFound      HandlerFunc        // 自定义 404 Not Found 处理函数
 	Cron          *cron.Cron         // 内置计划任务调度引擎
+	BannerFunc    func(addr string)  // 自定义启动横幅回调（为空时使用 PrintBanner）
 }
 
 // New 创建并返回一个全新的 Godeniter Engine 实例。
@@ -329,7 +330,11 @@ func (engine *Engine) Run(addr ...string) error {
 		listenAddr = addr[0]
 	}
 
-	PrintBanner(listenAddr)
+	if engine.BannerFunc != nil {
+		engine.BannerFunc(listenAddr)
+	} else {
+		PrintBanner(listenAddr)
+	}
 
 	srv := &http.Server{
 		Addr:    listenAddr,
