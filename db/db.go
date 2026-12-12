@@ -20,6 +20,10 @@ type DB struct {
 // driverName: "sqlite", "sqlite3", "mysql" 等（需在使用处通过匿名导入引入对应驱动）。
 // dataSourceName: 数据库连接字符串（例如 SQLite 为 "./data.db"，MySQL 为 "user:password@tcp(127.0.0.1:3306)/dbname?charset=utf8mb4"）。
 func Open(driverName string, dataSourceName string) (*DB, error) {
+	driverName = NormalizeDriver(driverName)
+	if IsMySQLDriver(driverName) {
+		dataSourceName = EnsureMySQLDSNParams(dataSourceName)
+	}
 	stdDB, err := sql.Open(driverName, dataSourceName)
 	if err != nil {
 		return nil, fmt.Errorf("db: 连接数据库失败: %w", err)
