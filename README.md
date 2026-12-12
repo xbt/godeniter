@@ -602,6 +602,8 @@ Godeniter 秉承极简架构与清晰分层，以下为框架核心工程每一�
 | **`middleware/`**<br>(中间件生态) | `cors.go`<br>`logger.go`<br>`recovery.go`<br>`security.go`<br>`timer.go`<br>`keyauth.go` | **企业级安全与运维流水线**：CORS 跨域；彩色控制台日志；Panic 崩溃防御；标准 Web 安全头注入 (`Security`)；敏感文件嗅探拦截 (`BlockSensitive`)；W3C `Server-Timing` 耗时追踪；API Key 鉴权 (`KeyAuth`)。 |
 | **`daemon/`**<br>(守护进程) | `daemon.go`<br>`daemon_unix.go`<br>`daemon_windows.go` | **跨平台服务生命周期接管**：支持类 Nginx 指令 (`start`, `stop`, `restart`, `status`)；Linux/macOS 系统调用 Setsid 脱离终端；Windows 使用 `DETACHED_PROCESS` 隐身。 |
 | **`tray/`**<br>(系统托盘) | `tray.go`<br>`tray_windows.go`<br>`tray_darwin.go`<br>`tray_other.go` | **0-CGO 跨平台系统托盘/状态栏客户端**：macOS 原生 Cocoa 状态栏常驻；Windows 纯 Go `syscall` 调用 Win32 API 驱动右下角托盘，原生隐藏控制台黑框。 |
+| **`cron/`**<br>(计划任务) | `cron.go`<br>`parser.go` | **纯 Go 标准库 Crontab 调度引擎**：支持 6 段秒级、5 段经典分级与 `@hourly`/`@daily`/`@every` 宏，内置 Panic 隔离、手动即时触发 (`Trigger`) 与优雅排空。 |
+| **`boot/`**<br>(统一引导器) | `boot.go` | **跨平台桌面托盘 + 后台守护统一入口**：封装主线程锁定、macOS `.app` 目录修正、端口原子监听与冲突提示、Cron 联动启停及优雅停机钩子。 |
 
 ### 3. 工具库体系 (`utils/`)
 | 工具包 | 包含文件 | 职责说明 |
