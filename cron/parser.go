@@ -325,20 +325,58 @@ var dayNames = map[string]int{
 	"SUN": 0, "MON": 1, "TUE": 2, "WED": 3, "THU": 4, "FRI": 5, "SAT": 6,
 }
 
+var weekdayCN = map[int]string{
+	0: "周日",
+	1: "周一",
+	2: "周二",
+	3: "周三",
+	4: "周四",
+	5: "周五",
+	6: "周六",
+}
+
+func describeWeekday(field string) (string, bool) {
+	val := strings.TrimSpace(strings.ToUpper(field))
+	if n, ok := dayNames[val]; ok {
+		return weekdayCN[n], true
+	}
+	n, err := strconv.Atoi(val)
+	if err != nil {
+		return "", false
+	}
+	if n == 7 {
+		n = 0
+	}
+	if label, ok := weekdayCN[n]; ok {
+		return label, true
+	}
+	return "", false
+}
+
 func describeCron5(f []string) string {
 	if f[0] == "*" && f[1] == "*" && f[2] == "*" && f[3] == "*" && f[4] == "*" {
 		return "每分钟"
 	}
-	if strings.HasPrefix(f[0], "*/") && f[1] == "*" {
+	if strings.HasPrefix(f[0], "*/") && f[1] == "*" && f[2] == "*" && f[3] == "*" && f[4] == "*" {
 		return fmt.Sprintf("每 %s 分钟", strings.TrimPrefix(f[0], "*/"))
 	}
 	if f[0] == "0" && f[1] == "*" && f[2] == "*" && f[3] == "*" && f[4] == "*" {
 		return "每小时整点"
 	}
-	if f[2] == "*" && f[3] == "*" && f[4] == "*" {
-		if _, err := strconv.Atoi(f[0]); err == nil {
-			if _, err2 := strconv.Atoi(f[1]); err2 == nil {
-				return fmt.Sprintf("每天 %02s:%02s", f[1], f[0])
+	min, errM := strconv.Atoi(f[0])
+	hr, errH := strconv.Atoi(f[1])
+	if errM == nil && errH == nil && f[3] == "*" {
+		if f[2] == "*" && f[4] == "*" {
+			return fmt.Sprintf("每天 %02d:%02d", hr, min)
+		}
+		if f[2] == "*" {
+			if wd, ok := describeWeekday(f[4]); ok {
+				return fmt.Sprintf("每%s %02d:%02d", wd, hr, min)
+			}
+		}
+		if f[4] == "*" {
+			if dom, errD := strconv.Atoi(f[2]); errD == nil {
+				return fmt.Sprintf("每月 %d日 %02d:%02d", dom, hr, min)
 			}
 		}
 	}
@@ -346,12 +384,31 @@ func describeCron5(f []string) string {
 }
 
 func describeCron6(f []string) string {
-	if strings.HasPrefix(f[0], "*/") && f[1] == "*" && f[2] == "*" {
+	if strings.HasPrefix(f[0], "*/") && f[1] == "*" && f[2] == "*" && f[3] == "*" && f[4] == "*" && f[5] == "*" {
 		return fmt.Sprintf("每 %s 秒", strings.TrimPrefix(f[0], "*/"))
 	}
-	if f[0] == "0" && f[1] == "0" && f[3] == "*" && f[4] == "*" && f[5] == "*" {
-		if _, err := strconv.Atoi(f[2]); err == nil {
-			return fmt.Sprintf("每天 %02s:00:00", f[2])
+	if f[0] == "0" && strings.HasPrefix(f[1], "*/") && f[2] == "*" && f[3] == "*" && f[4] == "*" && f[5] == "*" {
+		return fmt.Sprintf("每 %s 分钟", strings.TrimPrefix(f[1], "*/"))
+	}
+	if f[0] == "0" && f[1] == "0" && f[2] == "*" && f[3] == "*" && f[4] == "*" && f[5] == "*" {
+		return "每小时整点"
+	}
+	sec, errS := strconv.Atoi(f[0])
+	min, errM := strconv.Atoi(f[1])
+	hr, errH := strconv.Atoi(f[2])
+	if errS == nil && errM == nil && errH == nil && f[4] == "*" {
+		if f[3] == "*" && f[5] == "*" {
+			return fmt.Sprintf("每天 %02d:%02d:%02d", hr, min, sec)
+		}
+		if f[3] == "*" {
+			if wd, ok := describeWeekday(f[5]); ok {
+				return fmt.Sprintf("每%s %02d:%02d:%02d", wd, hr, min, sec)
+			}
+		}
+		if f[5] == "*" {
+			if dom, errD := strconv.Atoi(f[3]); errD == nil {
+				return fmt.Sprintf("每月 %d日 %02d:%02d:%02d", dom, hr, min, sec)
+			}
 		}
 	}
 	return strings.Join(f, " ")

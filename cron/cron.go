@@ -68,16 +68,7 @@ func (j *Job) Snapshot() *JobSnapshot {
 	}
 
 	durMs := float64(j.Duration.Microseconds()) / 1000.0
-	durStr := "-"
-	if j.Duration > 0 {
-		if j.Duration < time.Millisecond {
-			durStr = fmt.Sprintf("%d µs", j.Duration.Microseconds())
-		} else if j.Duration < time.Second {
-			durStr = fmt.Sprintf("%.2f ms", durMs)
-		} else {
-			durStr = fmt.Sprintf("%.2f s", j.Duration.Seconds())
-		}
-	}
+	durStr := formatDuration(j.Duration)
 
 	return &JobSnapshot{
 		ID:          j.ID,
@@ -96,14 +87,48 @@ func (j *Job) Snapshot() *JobSnapshot {
 	}
 }
 
+// JobRunRecord 单次任务执行完成后的结构化记录（用于日志落盘或监控回调）。
+type JobRunRecord struct {
+	JobID       string        `json:"job_id"`
+	JobName     string        `json:"job_name"`
+	Trigger     string        `json:"trigger"`      // "auto" / "manual"
+	StartedAt   time.Time     `json:"started_at"`
+	FinishedAt  time.Time     `json:"finished_at"`
+	Duration    time.Duration `json:"duration_ns"`
+	DurationStr string        `json:"duration_str"`
+	Status      string        `json:"status"`       // "SUCCESS" / "FAILED"
+	Error       string        `json:"error,omitempty"`
+}
+
+func formatDuration(d time.Duration) string {
+	if d <= 0 {
+		return "-"
+	}
+	if d < time.Millisecond {
+		return fmt.Sprintf("%d µs", d.Microseconds())
+	}
+	if d < time.Second {
+		return fmt.Sprintf("%.2f ms", float64(d.Microseconds())/1000.0)
+	}
+	return fmt.Sprintf("%.2f s", d.Seconds())
+}
+
 // Cron 纯 Go 秒级/分级全自适应计划任务调度引擎。
 type Cron struct {
-	jobs    []*Job
-	jobMap  map[string]*Job
-	running bool
-	stop    chan struct{}
-	wg      sync.WaitGroup
-	mu      sync.RWMutex
+	jobs       []*Job
+	jobMap     map[string]*Job
+	onComplete func(JobRunRecord)
+	running    bool
+	stop       chan struct{}
+	wg         sync.WaitGroup
+	mu         sync.RWMutex
+}
+
+// OnJobComplete 注册任务执行完成后的回调函数（线程安全，异步在任务锁外调用）。
+func (c *Cron) OnJobComplete(fn func(JobRunRecord)) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.onComplete = fn
 }
 
 // New 创建一个新的 Cron 调度器实例。
@@ -417,7 +442,8 @@ func (c *Cron) runJob(job *Job, updateNext bool) {
 		}
 	}()
 
-	elapsed := time.Since(start)
+	finishedAt := time.Now()
+	elapsed := finishedAt.Sub(start)
 
 	job.mu.Lock()
 	job.Duration = elapsed
@@ -431,5 +457,34 @@ func (c *Cron) runJob(job *Job, updateNext bool) {
 		job.LastStatus = "SUCCESS"
 		job.LastError = ""
 	}
+	trigger := "manual"
+	if updateNext {
+		trigger = "auto"
+	}
+	rec := JobRunRecord{
+		JobID:       job.ID,
+		JobName:     job.Name,
+		Trigger:     trigger,
+		StartedAt:   start,
+		FinishedAt:  finishedAt,
+		Duration:    elapsed,
+		DurationStr: formatDuration(elapsed),
+		Status:      job.LastStatus,
+		Error:       job.LastError,
+	}
 	job.mu.Unlock()
+
+	c.mu.RLock()
+	cb := c.onComplete
+	c.mu.RUnlock()
+	if cb != nil {
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					log.Printf("[CRON ERROR] OnJobComplete 回调发生 Panic: %v\n", r)
+				}
+			}()
+			cb(rec)
+		}()
+	}
 }

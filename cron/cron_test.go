@@ -223,3 +223,62 @@ func TestCronUpdateJob(t *testing.T) {
 	}
 }
 
+// TestCronHumanStringExtended 测试周任务、月任务与分钟级中文语义化
+func TestCronHumanStringExtended(t *testing.T) {
+	cases := []struct {
+		spec string
+		want string
+	}{
+		{"0 0 4 * * 0", "每周日 04:00:00"},
+		{"0 0 2 * * 0", "每周日 02:00:00"},
+		{"0 30 9 * * 1", "每周一 09:30:00"},
+		{"0 0 23 * * SAT", "每周六 23:00:00"},
+		{"0 0 3 1 * *", "每月 1日 03:00:00"},
+		{"0 */15 * * * *", "每 15 分钟"},
+		{"0 0 * * * *", "每小时整点"},
+		{"0 4 * * 0", "每周日 04:00"},
+		{"30 8 * * MON", "每周一 08:30"},
+		{"0 2 15 * *", "每月 15日 02:00"},
+	}
+	for _, tc := range cases {
+		s, err := Parse(tc.spec)
+		if err != nil {
+			t.Fatalf("解析 [%s] 失败: %v", tc.spec, err)
+		}
+		if got := s.HumanString(); got != tc.want {
+			t.Errorf("HumanString(%q) = %q, 期望 %q", tc.spec, got, tc.want)
+		}
+	}
+}
+
+// TestCronOnJobComplete 测试任务完成回调钩子
+func TestCronOnJobComplete(t *testing.T) {
+	c := New()
+	recCh := make(chan JobRunRecord, 2)
+	c.OnJobComplete(func(rec JobRunRecord) {
+		recCh <- rec
+	})
+
+	_, _ = c.Add("ok_job", "成功任务", "0 0 3 * * *", func() error { return nil })
+	_, _ = c.Add("fail_job", "失败任务", "0 0 3 * * *", func() error { return errors.New("boom") })
+
+	_ = c.Trigger("ok_job")
+	_ = c.Trigger("fail_job")
+
+	got := make(map[string]JobRunRecord)
+	for i := 0; i < 2; i++ {
+		select {
+		case r := <-recCh:
+			got[r.JobID] = r
+		case <-time.After(1 * time.Second):
+			t.Fatalf("等待 OnJobComplete 回调超时")
+		}
+	}
+
+	if got["ok_job"].Status != "SUCCESS" || got["ok_job"].Trigger != "manual" {
+		t.Errorf("成功任务回调记录异常: %+v", got["ok_job"])
+	}
+	if got["fail_job"].Status != "FAILED" || got["fail_job"].Error != "boom" {
+		t.Errorf("失败任务回调记录异常: %+v", got["fail_job"])
+	}
+}
