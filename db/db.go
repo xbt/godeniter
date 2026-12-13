@@ -13,7 +13,8 @@ import (
 // DB 封装了标准库 *sql.DB，提供连接管理、事务支持与链式查询构造入口。
 type DB struct {
 	*sql.DB
-	driverName string
+	driverName  string
+	tablePrefix string
 }
 
 // Open 打开一个数据库连接池。

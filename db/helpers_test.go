@@ -107,3 +107,46 @@ func TestConfigurePool(t *testing.T) {
 	var nilDB *DB
 	nilDB.ConfigurePool(10, 5, 60)
 }
+
+func TestTablePrefixAndSQL(t *testing.T) {
+	var nilDB *DB
+	nilDB.SetTablePrefix("ignored_")
+	if nilDB.TablePrefix() != "" {
+		t.Fatalf("nil *DB TablePrefix 应为空，实际: %q", nilDB.TablePrefix())
+	}
+	if got := nilDB.PrefixTable("posts"); got != "posts" {
+		t.Fatalf("nil *DB PrefixTable 应原样返回，实际: %q", got)
+	}
+	if got := nilDB.SQL(`SELECT "order" FROM {prefix}posts`); got != `SELECT "order" FROM posts` {
+		t.Fatalf("nil *DB SQL 异常: %q", got)
+	}
+
+	sqliteDB := &DB{driverName: "sqlite"}
+	sqliteDB.SetTablePrefix("  godetype_ ")
+	if sqliteDB.TablePrefix() != "godetype_" {
+		t.Fatalf("SetTablePrefix 未去除空白: %q", sqliteDB.TablePrefix())
+	}
+	if got := sqliteDB.PrefixTable("contents"); got != "godetype_contents" {
+		t.Fatalf("PrefixTable 异常: %q", got)
+	}
+	if got := sqliteDB.PrefixTable("godetype_contents"); got != "godetype_contents" {
+		t.Fatalf("重复 PrefixTable 不应叠加前缀: %q", got)
+	}
+
+	rawSQL := `INSERT OR IGNORE INTO {prefix}users ("group", "order") VALUES ('editor', 1)`
+	wantSQLite := `INSERT OR IGNORE INTO godetype_users ("group", "order") VALUES ('editor', 1)`
+	if got := sqliteDB.SQL(rawSQL); got != wantSQLite {
+		t.Fatalf("SQLite 方言 SQL 异常:\ngot:  %s\nwant: %s", got, wantSQLite)
+	}
+
+	// 多实例隔离验证：MySQL 实例使用不同前缀，互不干扰
+	mysqlDB := &DB{driverName: "mysql"}
+	mysqlDB.SetTablePrefix("typecho_")
+	wantMySQL := "INSERT IGNORE INTO typecho_users (`group`, `order`) VALUES ('editor', 1)"
+	if got := mysqlDB.SQL(rawSQL); got != wantMySQL {
+		t.Fatalf("MySQL 方言 SQL 异常:\ngot:  %s\nwant: %s", got, wantMySQL)
+	}
+	if sqliteDB.TablePrefix() != "godetype_" {
+		t.Fatalf("另一实例的表前缀不应受影响，实际: %q", sqliteDB.TablePrefix())
+	}
+}

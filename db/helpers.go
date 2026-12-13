@@ -48,6 +48,45 @@ func (db *DB) IsSQLite() bool {
 	return db != nil && IsSQLiteDriver(db.driverName)
 }
 
+// SetTablePrefix 设置当前连接实例的表前缀（如 "app_"、"typecho_"）。
+func (db *DB) SetTablePrefix(prefix string) {
+	if db == nil {
+		return
+	}
+	db.tablePrefix = strings.TrimSpace(prefix)
+}
+
+// TablePrefix 返回当前连接实例的表前缀。
+func (db *DB) TablePrefix() string {
+	if db == nil {
+		return ""
+	}
+	return db.tablePrefix
+}
+
+// PrefixTable 为裸表名附加当前实例的表前缀；若表名已包含该前缀则原样返回。
+func (db *DB) PrefixTable(name string) string {
+	if db == nil || db.tablePrefix == "" {
+		return name
+	}
+	if strings.HasPrefix(name, db.tablePrefix) {
+		return name
+	}
+	return db.tablePrefix + name
+}
+
+// SQL 将通用 SQL 中的 {prefix} 占位符替换为当前实例表前缀，并按实例驱动自动转换方言语法。
+// 当底层为 MySQL 驱动时，自动将双引号保留字（"order"、"group"）转为反引号，并将 INSERT OR IGNORE 转为 INSERT IGNORE。
+func (db *DB) SQL(query string) string {
+	q := strings.ReplaceAll(query, "{prefix}", db.TablePrefix())
+	if db != nil && db.IsMySQL() {
+		q = strings.ReplaceAll(q, `"order"`, "`order`")
+		q = strings.ReplaceAll(q, `"group"`, "`group`")
+		q = strings.ReplaceAll(q, "INSERT OR IGNORE INTO", "INSERT IGNORE INTO")
+	}
+	return q
+}
+
 // EnsureMySQLDSNParams 自动为 MySQL DSN 补齐 charset=utf8mb4 参数，避免 Emoji 与 4 字节字符截断。
 func EnsureMySQLDSNParams(dsn string) string {
 	if dsn == "" || strings.Contains(strings.ToLower(dsn), "charset=") {
