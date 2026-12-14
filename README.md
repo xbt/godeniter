@@ -86,9 +86,9 @@ README 仅保留核心轮廓，各模块的详细用法、代码示例与设计�
 
 ## 官方脚手架与实战生态
 
-* **`godeniter-starter`**：标准分层 SSR 脚手架与官方最佳实践模板（MIT）。
-* **`godetype`**：兼容 Typecho 数据结构的极客博客系统与 CMS（MIT）。
-* **`godepic`**：基于 Godeniter + 内嵌前端的单文件本地/NAS 照片管理器（GPL-3.0）。
+* [**`godeniter-starter`**](https://github.com/xbt/godeniter-starter)：标准分层 SSR 脚手架与官方最佳实践模板（已开源，MIT）。
+* **`godetype`**：兼容 Typecho 数据结构的极客博客系统与 CMS（迭代开发中，暂未开放）。
+* **`godepic`**：基于 Godeniter + 内嵌前端的单文件本地/NAS 照片管理器（迭代开发中，暂未开放）。
 
 ## 开源许可证
 
