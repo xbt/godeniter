@@ -42,7 +42,7 @@ Godeniter 坚持 **100% 纯 Go 标准库（0 外部第三方依赖）** 设计�
 $ go run main.go start  # 或执行二进制 ./dist/app start
 >> [CONFIG] 成功从本地加载配置文件: config.json
 ==========================================================
- >> Godeniter 2.0 服务已成功在后台启动 (Daemon Mode)!
+ >> Godeniter 服务已成功在后台启动 (Daemon Mode)!
  >> 进程 PID:    81547 (已写入 ./app.pid)
  >> 监听端口:    :8080
  >> 本地访问:    http://127.0.0.1:8080 (或 http://localhost:8080)
@@ -95,7 +95,7 @@ $ go run main.go restart
 >> [STOP] Godeniter 服务已安全优雅退出！
 >> [TIP] 如需重新启动服务，请执行: go run main.go start
 ==========================================================
- >> Godeniter 2.0 服务已成功在后台启动 (Daemon Mode)!
+ >> Godeniter 服务已成功在后台启动 (Daemon Mode)!
  >> 进程 PID:    81580 (已写入 ./app.pid)
  >> 监听端口:    :8080
  >> 本地访问:    http://127.0.0.1:8080 (或 http://localhost:8080)
