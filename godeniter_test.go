@@ -1,5 +1,5 @@
-// Copyright (c) 2026 xbt. All rights reserved.
-// Godeniter is licensed under the GNU General Public License v3.0 (GPL-3.0).
+// Copyright (c) 2026 xbt
+// SPDX-License-Identifier: MIT
 // See LICENSE file in the project root for full license information.
 
 package godeniter

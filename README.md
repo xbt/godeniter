@@ -90,7 +90,7 @@ README 仅保留核心轮廓，各模块的详细用法、代码示例与设计�
 
 ## 开源许可证
 
-Godeniter 基于 **[GNU General Public License v3.0 (GPL-3.0)](./LICENSE)** 协议开源。
+Godeniter 基于 **[MIT License](./LICENSE)** 协议开源。
 
-Copyright (c) 2026 xbt. All rights reserved.
+Copyright (c) 2026 xbt
 

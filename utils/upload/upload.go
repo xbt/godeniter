@@ -1,5 +1,5 @@
-// Copyright (c) 2026 xbt. All rights reserved.
-// Godeniter is licensed under the GNU General Public License v3.0 (GPL-3.0).
+// Copyright (c) 2026 xbt
+// SPDX-License-Identifier: MIT
 // See LICENSE file in the project root for full license information.
 
 // Package upload 提供了类似 PHP CodeIgniter Upload 类的文件上传与安全存储处理。

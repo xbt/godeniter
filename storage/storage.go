@@ -1,5 +1,5 @@
-// Copyright (c) 2026 xbt. All rights reserved.
-// Godeniter is licensed under the GNU General Public License v3.0 (GPL-3.0).
+// Copyright (c) 2026 xbt
+// SPDX-License-Identifier: MIT
 // See LICENSE file in the project root for full license information.
 
 // Package storage 提供纯 Go 标准库实现的多存储驱动抽象 (0 外部依赖，0 臃肿 SDK)。
