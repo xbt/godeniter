@@ -84,11 +84,9 @@ README 仅保留核心轮廓，各模块的详细用法、代码示例与设计�
 | **桌面托盘** | `tray/` | 0-CGO Windows / macOS 原生系统托盘客户端 | [桌面托盘](./docs/tray.md) |
 | **配置与交付** | `cmd/` | CLI 脚手架、JSON 分层配置、离线开发、单文件打包与代码签名 | [配置](./docs/config.md) · [离线](./docs/offline.md) · [打包交付](./docs/build_and_deploy.md) · [代码签名](./docs/code_signing.md) |
 
-## 官方脚手架与实战生态
+## 官方脚手架
 
-* [**`godeniter-starter`**](https://github.com/xbt/godeniter-starter)：标准分层 SSR 脚手架与官方最佳实践模板（已开源，MIT）。
-* **`godetype`**：兼容 Typecho 数据结构的极客博客系统与 CMS（迭代开发中，暂未开放）。
-* **`godepic`**：基于 Godeniter + 内嵌前端的单文件本地/NAS 照片管理器（迭代开发中，暂未开放）。
+* [**`godeniter-starter`**](https://github.com/xbt/godeniter-starter)：标准分层 SSR 脚手架与官方最佳实践模板（MIT）。
 
 ## 开源许可证
 
